@@ -1752,6 +1752,7 @@ const shadowTex = (() => {
 })();
 
 const CV2GL = new THREE.Matrix4().makeScale(1, -1, -1);
+const MAX_TILT = 62 * Math.PI / 180;
 function buildCharacter(page) {
   const rt = new THREE.WebGLRenderTarget(RT_W, RT_H, { depthBuffer: false });
   // start white so an unscanned character reads as a blank drawing
@@ -1923,7 +1924,19 @@ function placeCharacter(ch) {
   const { r1, r2, r3, t } = poseFromH(S.H, S.f, S.srcW / 2, S.srcH / 2);
   const P = new THREE.Matrix4().set(r1[0], r2[0], r3[0], t[0], r1[1], r2[1], r3[1], t[1], r1[2], r2[2], r3[2], t[2], 0, 0, 0, 1);
   const base = new THREE.Matrix4().multiplyMatrices(CV2GL, P);
-  ch.root.matrix.multiplyMatrices(base, ch.place); ch.root.matrixWorldNeedsUpdate = true;
+  let place = ch.place;
+  if (ch.page.mode === 'stand') {
+    // Lean the standing character back so its front faces the phone, like a pop-up
+    // card tilting toward the reader. The bottom edge of the page is the viewer side.
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const C = [-dot(r1, t), -dot(r2, t), -dot(r3, t)];          // camera position, page mm
+    const dy = C[1] - ch.page.place[1], up = -C[2];
+    const elev = Math.atan2(up, Math.max(dy, 1e-3));             // 0 = level with page, PI/2 = straight above
+    const target = Math.min(MAX_TILT, Math.max(0, elev - 0.15));
+    ch.tilt = ch.tilt == null || S.mode === 'photo' ? target : ch.tilt + (target - ch.tilt) * 0.15;
+    place = new THREE.Matrix4().multiplyMatrices(ch.place, new THREE.Matrix4().makeRotationX(-ch.tilt));
+  }
+  ch.root.matrix.multiplyMatrices(base, place); ch.root.matrixWorldNeedsUpdate = true;
   ch.shadow.matrix.multiplyMatrices(base, ch.shadowPlace); ch.shadow.matrixWorldNeedsUpdate = true;
 }
 
