@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5cad">
+<title>Lawwen · لوّن</title>
+<style id="fontcss">{{FONTS}}</style>
+<style>
+/* VOICE: playful, warm, for kids 4-10 and their parents
+   IDEA: a whitewashed Sidi Bou Said wall with a blue arched door that opens onto the AR camera
+   PICTURE: an arched blue door framing the colored camel coming out of the page
+   COLOUR and TYPE: door blue #0b5cad dominant, whitewash, bougainvillea magenta accent; Baloo Bhaijaan 2
+   LAYOUT: one column on phones, hero then pages then how-to; full-screen camera view */
+:root{color-scheme:light;--blue:#0b5cad;--deep:#073b73;--wash:#fbfaf6;--ink:#10233a;--pink:#d6246e;--sand:#f3c969;--line:#e6e1d6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--wash);color:var(--ink);font:17px/1.55 'Baloo Bhaijaan 2',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button,.btn{font:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:52px;padding:.5em 1.3em;border-radius:999px;border:0;background:var(--pink);color:#fff;font-weight:800;font-size:18px;text-decoration:none;cursor:pointer;box-shadow:0 4px 0 #9c1450}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #9c1450}
+.btn:focus-visible{outline:3px solid var(--sand);outline-offset:3px}
+.btn.alt{background:#fff;color:var(--blue);box-shadow:0 4px 0 #b9cde4}
+.btn.sm{min-height:44px;font-size:15px;padding:.3em 1em;background:var(--blue);box-shadow:0 3px 0 var(--deep)}
+.btn.ghost{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
+.btn svg{width:22px;height:22px;flex:none}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) max(5vw,16px) 0;background:var(--blue);color:#fff}
+.logo{font-weight:800;font-size:26px;letter-spacing:0}
+.logo b{color:var(--sand)}
+#langBtn{background:rgba(255,255,255,.15);color:#fff;border:2px solid rgba(255,255,255,.5);border-radius:999px;min-height:44px;padding:0 1em;font-weight:800;cursor:pointer}
+.hero{background:var(--blue);color:#fff;padding:20px max(5vw,16px) 40px;display:grid;gap:20px;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(32px,6vw,50px);line-height:1.08;margin:0 0 10px;text-wrap:balance}
+.hero p{margin:0 0 22px;max-width:34em;opacity:.92}
+.hero .row{display:flex;flex-wrap:wrap;gap:12px}
+.door{width:100%;max-width:340px;justify-self:center}
+#camNote{margin-top:14px;background:rgba(255,255,255,.14);border-radius:14px;padding:10px 14px;font-size:15px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+h2{font-size:30px;line-height:1.1;margin:0 0 18px;color:var(--deep)}
+#pageList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;max-width:1100px}
+.card{background:#fff;border:2px solid var(--line);border-radius:22px;overflow:hidden;display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:14px}
+.thumb{border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(16,35,58,.15);align-self:start}
+.thumb svg{display:block;width:100%;height:auto}
+.card h3{margin:0;font-size:21px;line-height:1.2}
+.card p{margin:2px 0 12px;font-size:15px;color:#4b5a6b}
+.card .row{display:flex;flex-wrap:wrap;gap:8px}
+#frameNote{font-size:14px;color:#4b5a6b;margin-top:14px}
+ol.steps{list-style:none;padding:0;margin:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));max-width:1100px;counter-reset:s}
+ol.steps li{counter-increment:s;background:#fff;border-radius:18px;padding:14px 16px;border:2px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+ol.steps li::before{content:counter(s);flex:none;width:36px;height:36px;border-radius:50%;background:var(--sand);color:var(--deep);font-weight:800;display:grid;place-items:center}
+.tips{margin-top:14px;color:#4b5a6b;font-size:15px}
+footer{padding:24px max(5vw,16px) 40px;color:#6b7785;font-size:14px}
+/* AR screen */
+#arScreen{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:manipulation}
+#video,#still,#gl{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photoMode #still,.photoMode #gl{object-fit:contain}
+.hud{position:absolute;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 14px}
+.hud.t{top:max(12px,env(safe-area-inset-top))}
+.hud.b{bottom:max(18px,env(safe-area-inset-bottom));justify-content:center;flex-wrap:wrap}
+.round{width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--blue);display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.round svg{width:26px;height:26px}
+[dir=rtl] .round.backi svg{transform:scaleX(-1)}
+.pill{background:rgba(255,255,255,.95);color:var(--blue);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.pill.on{background:var(--sand);color:var(--deep)}
+#hint{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.guide{width:min(64vw,52vh);aspect-ratio:210/297;position:relative}
+.guide i{position:absolute;width:22%;aspect-ratio:1;border:5px solid #fff;border-radius:6px;animation:pulse 1.4s ease-in-out infinite}
+.guide i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}.guide i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}
+.guide i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}.guide i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}
+.msg{position:absolute;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(7,59,115,.9);color:#fff;padding:10px 18px;border-radius:16px;font-weight:800;text-align:center;width:max-content;max-width:88vw}
+.msg small{display:block;font-weight:500;opacity:.85}
+#tapHint{position:absolute;top:calc(76px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--pink);color:#fff;padding:6px 16px;border-radius:999px;font-weight:800;pointer-events:none;animation:fade 4s forwards}
+#toast{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:20;background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;max-width:90vw;text-align:center;font-size:15px}
+#printArea{display:none}
+@keyframes pulse{50%{opacity:.45}}
+@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.guide i,#tapHint{animation:none}}
+@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr)}.door{max-width:240px;grid-row:1}.card{grid-template-columns:96px minmax(0,1fr)}.hero .btn{width:100%}}
+@media print{@page{size:A4;margin:0}body>*{display:none!important}#printArea{display:block!important}#printArea svg{width:210mm;height:297mm;display:block}}
+</style>
+</head>
+<body>
+<section class="screen" id="home">
+  <header class="top"><div class="logo">لوّن · <b>Lawwen</b></div><button id="langBtn" type="button">Français</button></header>
+  <div class="hero">
+    <div>
+      <h1 data-t="hero"></h1>
+      <p data-t="heroSub"></p>
+      <div class="row">
+        <button class="btn" id="scanBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg><span data-t="scan"></span></button>
+        <button class="btn alt" id="photoBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-t="photo"></span></button>
+      </div>
+      <div id="camNote" hidden data-t="noCam"></div>
+    </div>
+    <svg class="door" viewBox="0 0 300 380" aria-hidden="true">
+      <defs><linearGradient id="dg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1a77d6"/><stop offset="1" stop-color="#0a4f99"/></linearGradient>
+      <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#f6c45f"/></linearGradient></defs>
+      <path d="M20 380V150a130 130 0 0 1 260 0v230z" fill="#fbfaf6"/>
+      <path d="M44 380V156a106 106 0 0 1 212 0v224z" fill="url(#dg)"/>
+      <path d="M70 360V164a80 80 0 0 1 160 0v196z" fill="url(#sky)"/>
+      <g fill="#fbfaf6" opacity=".9"><circle cx="70" cy="180" r="5"/><circle cx="230" cy="180" r="5"/><circle cx="70" cy="240" r="5"/><circle cx="230" cy="240" r="5"/><circle cx="70" cy="300" r="5"/><circle cx="230" cy="300" r="5"/></g>
+      <ellipse cx="150" cy="352" rx="70" ry="9" fill="#000" opacity=".15"/>
+      <g stroke="#10233a" stroke-width="3">
+        <ellipse cx="118" cy="300" rx="7" ry="46" fill="#c98d4f"/><ellipse cx="182" cy="300" rx="7" ry="46" fill="#c98d4f"/>
+        <ellipse cx="148" cy="226" rx="38" ry="30" fill="#d9a35e"/>
+        <ellipse cx="150" cy="258" rx="66" ry="36" fill="#d9a35e"/>
+        <path d="M110 250Q148 205 186 250L181 290H115Z" fill="#d6246e"/>
+        <ellipse cx="216" cy="216" rx="14" ry="42" transform="rotate(35 216 216)" fill="#d9a35e"/>
+        <ellipse cx="243" cy="176" rx="24" ry="15" transform="rotate(8 243 176)" fill="#e2b170"/>
+        <ellipse cx="106" cy="304" rx="8" ry="46" fill="#d9a35e"/><ellipse cx="170" cy="304" rx="8" ry="46" fill="#d9a35e"/>
+      </g>
+      <path d="M118 278l9-9 9 9 9-9 9 9 9-9 9 9" fill="none" stroke="#f3c969" stroke-width="3"/>
+      <circle cx="248" cy="171" r="3.5" fill="#10233a"/>
+    </svg>
+  </div>
+  <section class="band">
+    <h2 data-t="pages"></h2>
+    <div id="pageList"></div>
+    <p id="frameNote" hidden data-t="frameNote"></p>
+  </section>
+  <section class="band" style="padding-top:0">
+    <h2 data-t="how"></h2>
+    <ol class="steps"><li data-t="s1"></li><li data-t="s2"></li><li data-t="s3"></li><li data-t="s4"></li></ol>
+    <p class="tips" data-t="tips"></p>
+  </section>
+  <footer>Lawwen · لوّن · MVP</footer>
+</section>
+
+<section class="screen" id="arScreen" hidden>
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="still" hidden></canvas>
+  <canvas id="gl"></canvas>
+  <div id="hint"><div class="guide"><i></i><i></i><i></i><i></i></div>
+    <div class="msg"><span id="hintText"></span><small data-t="corners"></small></div></div>
+  <div id="tapHint" hidden data-t="tap"></div>
+  <div class="hud t">
+    <button class="round backi" id="backBtn" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  </div>
+  <div class="hud b">
+    <button class="btn pill" id="freezeBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span></span></button>
+    <button class="btn pill" id="retakeBtn" type="button" hidden><span data-t="retake"></span></button>
+    <button class="btn" id="snapBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-t="snap"></span></button>
+  </div>
+</section>
+<input type="file" id="fileIn" accept="image/*" capture="environment" hidden>
+<div id="toast" hidden></div>
+<div id="printArea"></div>
+<script>{{THREE}}</script>
+<script>{{CV}}
+{{ARUCO}}</script>
+<script>{{PAGES}}</script>
+<script>{{APP}}</script>
+</body>
+</html>
