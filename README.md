@@ -6,6 +6,8 @@ A web app that runs in the phone's browser, with nothing to install and no ARCor
 - `index.html`: the whole app in one file (three.js r150 and js-aruco are inlined, and so is the Arabic/Latin font). It works offline once it has loaded.
 - `pages/lawwen-camel.pdf|png`: the "Camel of Douz" page (جمل دوز), A4, 300 dpi.
 - `pages/lawwen-turtle.pdf|png`: the "Kuriat sea turtle" page (سلحفاة قوريا), A4, 300 dpi.
+- 8 more pages: fennec, flamingo, cat of Sidi Bou Saïd, goldfinch, hedgehog, Kerkennah fish, Mahdia boat, Sfax olive tree.
+- `pages/lawwen-cahier.pdf`: the whole booklet (cover + 10 pages) in one PDF.
 - `source/`: the source files and build/test scripts (`tools/build.py` rebuilds `index.html`).
 
 All the art is original. Nothing comes from Quiver.

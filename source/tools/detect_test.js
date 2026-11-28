@@ -9,5 +9,6 @@ im=Image.open('${f}').convert('RGBA');w=${W};h=round(im.size[1]*w/im.size[0]);im
 const h=raw.length/4/W;
 const img={width:W,height:h,data:new Uint8ClampedArray(raw)};
 const d=new AR.Detector();
+d.detect=function(image){CV.grayscale(image,this.grey);CV.adaptiveThreshold(this.grey,this.thres,2,7);this.contours=CV.findContours(this.thres,this.binary);this.candidates=this.findCandidates(this.contours,image.width*0.08,0.05,8);this.candidates=this.clockwiseCorners(this.candidates);this.candidates=this.notTooNear(this.candidates,10);return this.findMarkers(this.grey,this.candidates,49);};
 let t=Date.now();const m=d.detect(img);console.log('ms',Date.now()-t,'found',m.length);
 m.forEach(k=>console.log(k.id,k.corners.map(c=>c.x.toFixed(0)+','+c.y.toFixed(0)).join(' ')));

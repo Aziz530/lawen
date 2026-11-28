@@ -6,7 +6,7 @@ const T = {
     heroSub: 'اطبع صفحة، لوّنها كيما تحب، ووجّه الكاميرا عليها: الشخصية تخرج من الورقة بألوانك أنت.',
     scan: 'ابدأ بالكاميرا', photo: 'التقط صورة للصفحة', pages: 'صفحات التلوين', how: 'كيف تلعب',
     s1: 'اطبع صفحة من هنا (A4).', s2: 'لوّنها بالأقلام. لا تلوّن المربّعات السوداء.', s3: 'اضغط «ابدأ بالكاميرا» ووجّهها نحو الصفحة كاملة.', s4: 'المس الشخصية لتقفز!',
-    print: 'اطبع', png: 'صورة PNG', pdf: 'ملف PDF',
+    print: 'اطبع', png: 'صورة PNG', pdf: 'ملف PDF', booklet: 'كرّاس التلوين كامل (PDF، 10 صفحات)',
     find: 'وجّه الكاميرا نحو الصفحة كاملة', corners: 'خلّي المربّعات السوداء الأربعة ظاهرة',
     freeze: 'ثبّت الألوان', live: 'ألوان مباشرة', snap: 'صورة', tap: 'المس الشخصية!', back: 'رجوع',
     noCam: 'الكاميرا المباشرة غير متاحة هنا. التقط صورة للصفحة بدلاً من ذلك.',
@@ -20,7 +20,7 @@ const T = {
     heroSub: 'Imprime une page, colorie-la comme tu veux, puis vise-la avec la caméra : le personnage sort du papier avec tes couleurs.',
     scan: 'Lancer la caméra', photo: 'Prendre une photo de la page', pages: 'Pages à colorier', how: 'Comment jouer',
     s1: 'Imprime une page (A4).', s2: 'Colorie-la. Ne colorie pas les carrés noirs.', s3: 'Appuie sur « Lancer la caméra » et montre toute la page.', s4: 'Touche le personnage pour le faire sauter !',
-    print: 'Imprimer', png: 'Image PNG', pdf: 'Fichier PDF',
+    print: 'Imprimer', png: 'Image PNG', pdf: 'Fichier PDF', booklet: 'Tout le cahier de coloriage (PDF, 10 pages)',
     find: 'Montre toute la page à la caméra', corners: 'Garde les 4 carrés noirs visibles',
     freeze: 'Figer les couleurs', live: 'Couleurs en direct', snap: 'Photo', tap: 'Touche le personnage !', back: 'Retour',
     noCam: 'La caméra en direct n’est pas disponible ici. Prends plutôt une photo de la page.',
@@ -54,16 +54,14 @@ function renderPages() {
   $('#pageList').innerHTML = LAWWEN.PAGES.map((p, i) => `
     <article class="card">
       <div class="thumb">${LAWWEN.pageSVG(p)}</div>
-      <div class="cardBody">
-        <h3>${p.title[lang]}</h3>
-        <p>${p.tagline[lang]}</p>
-        <div class="row">
-          ${inFrame ? '' : `<button class="btn sm" data-print="${i}">${T[lang].print}</button>
-          <button class="btn sm ghost" data-png="${i}">${T[lang].png}</button>
-          <a class="btn sm ghost" href="pages/lawwen-${p.key}.pdf" target="_blank" rel="noopener">${T[lang].pdf}</a>`}
-        </div>
-      </div>
+      <h3>${p.title[lang]}</h3>
+      <p>${p.tagline[lang]}</p>
+      ${inFrame ? '' : `<div class="row">
+        <button class="btn sm" data-print="${i}">${T[lang].print}</button>
+        <a class="btn sm ghost" href="pages/lawwen-${p.key}.pdf" target="_blank" rel="noopener">PDF</a>
+      </div>`}
     </article>`).join('');
+  $('#bookletBtn').hidden = inFrame;
   $('#frameNote').hidden = !inFrame;
 }
 document.addEventListener('click', e => {
@@ -265,7 +263,9 @@ function buildCharacter(page) {
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
   shadow.matrixAutoUpdate = false;
-  const shW = page.mode === 'stand' ? 150 * s : 120 * s, shH = page.mode === 'stand' ? 50 * s : 140 * s;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  page.parts.forEach(p => { const r = Math.max(p.rx, p.ry); x0 = Math.min(x0, p.cx - r); x1 = Math.max(x1, p.cx + r); y0 = Math.min(y0, p.cy - r); y1 = Math.max(y1, p.cy + r); });
+  const shW = (x1 - x0) * s * 1.1, shH = page.mode === 'stand' ? 45 * s : (y1 - y0) * s;
   const shadowPlace = new THREE.Matrix4().set(shW, 0, 0, P[0], 0, shH, 0, P[1] + (page.mode === 'stand' ? 0 : 6), 0, 0, 1, -0.3, 0, 0, 0, 1);
   scene.add(shadow); scene.add(root);
   root.visible = shadow.visible = false;
@@ -276,22 +276,19 @@ function buildCharacter(page) {
 }
 const chars = LAWWEN.PAGES.map(buildCharacter);
 
+const ANIMS = {
+  legA: { z: [0.22, 4, 0] }, legB: { z: [-0.22, 4, 0] }, legS: { z: [0.08, 2, 0] }, legS2: { z: [-0.08, 2, 0] },
+  tail: { z: [0.35, 6, 0] }, head: { z: [0.08, 2, 0] },
+  flL: { z: [0.35, 3, 0], y: [0.5, 3, 0.6] }, flR: { z: [-0.35, 3, 0], y: [0.5, 3, 0.6] },
+  blL: { z: [0.25, 3, 1] }, blR: { z: [-0.25, 3, 1] }, thead: { z: [0.15, 1.4, 0] }, ttail: { z: [0.25, 5, 0] },
+  wing: { z: [0.3, 7, 0] }, sway: { z: [0.06, 1.3, 0] }, flag: { z: [0.3, 6, 0] }, fin: { z: [0.3, 5, 0] }
+};
 function animate(ch, t, dt) {
-  const fl = ch.page.mode === 'flat';
+  const page = ch.page, fl = page.mode === 'flat';
   ch.anims.forEach(({ grp, anim }) => {
-    const r = grp.rotation;
-    switch (anim) {
-      case 'legA': r.z = Math.sin(t * 4) * 0.22; break;
-      case 'legB': r.z = -Math.sin(t * 4) * 0.22; break;
-      case 'tail': r.z = Math.sin(t * 6) * 0.35; break;
-      case 'head': r.z = Math.sin(t * 2) * 0.08; break;
-      case 'flL': r.z = Math.sin(t * 3) * 0.35; r.y = Math.sin(t * 3 + 0.6) * 0.5; break;
-      case 'flR': r.z = -Math.sin(t * 3) * 0.35; r.y = Math.sin(t * 3 + 0.6) * 0.5; break;
-      case 'blL': r.z = Math.sin(t * 3 + 1) * 0.25; break;
-      case 'blR': r.z = -Math.sin(t * 3 + 1) * 0.25; break;
-      case 'thead': r.z = Math.sin(t * 1.4) * 0.15; break;
-      case 'ttail': r.z = Math.sin(t * 5) * 0.25; break;
-    }
+    const A = ANIMS[anim]; if (!A) return;
+    if (A.z) grp.rotation.z = Math.sin(t * A.z[1] + A.z[2]) * A.z[0];
+    if (A.y) grp.rotation.y = Math.sin(t * A.y[1] + A.y[2]) * A.y[0];
   });
   let j = 0, spin = 0;
   if (ch.jump >= 0) {
@@ -299,13 +296,19 @@ function animate(ch, t, dt) {
     j = Math.sin(Math.PI * p) * 45; spin = p * Math.PI * 2;
     if (ch.jump >= 1) ch.jump = -1;
   }
+  const motion = page.motion || (fl ? 'hover' : 'walk'), hv = page.hover || 0;
   if (fl) {
     ch.inner.position.set(0, 0, 28 + Math.sin(t * 1.5) * 4 + j);
     ch.inner.rotation.set(Math.sin(t * 1.1) * 0.05, 0, Math.sin(t * 0.7) * 0.12 + spin);
-  } else {
-    ch.inner.position.set(0, Math.abs(Math.sin(t * 4)) * 1.5 + j, 0);
-    ch.inner.rotation.set(0, spin, 0);
+    return;
   }
+  let y = hv, rz = 0;
+  if (motion === 'walk') y += Math.abs(Math.sin(t * 4)) * 1.5;
+  else if (motion === 'hop') y += Math.max(0, Math.sin(t * 5)) * 6;
+  else if (motion === 'swim') { y += Math.sin(t * 1.5) * 5; rz = Math.sin(t * 1.1) * 0.06; }
+  else if (motion === 'rock') { y += Math.sin(t * 1.3) * 2; rz = Math.sin(t * 1.3) * 0.07; }
+  ch.inner.position.set(0, y + j, 0);
+  ch.inner.rotation.set(0, spin, rz);
 }
 
 // ============================================================ AR session

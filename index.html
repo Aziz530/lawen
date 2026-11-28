@@ -37,13 +37,15 @@ header.top{display:flex;align-items:center;justify-content:space-between;padding
 #camNote{margin-top:14px;background:rgba(255,255,255,.14);border-radius:14px;padding:10px 14px;font-size:15px}
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
 h2{font-size:30px;line-height:1.1;margin:0 0 18px;color:var(--deep)}
-#pageList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;max-width:1100px}
-.card{background:#fff;border:2px solid var(--line);border-radius:22px;overflow:hidden;display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:14px}
-.thumb{border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(16,35,58,.15);align-self:start}
+#pageList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:16px;max-width:1240px}
+.booklet{margin:0 0 20px;box-shadow:inset 0 0 0 2px var(--blue),0 4px 0 #b9cde4}
+.card{background:#fff;border:2px solid var(--line);border-radius:20px;padding:10px 10px 12px;display:flex;flex-direction:column}
+.thumb{border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(16,35,58,.15);margin-bottom:10px}
 .thumb svg{display:block;width:100%;height:auto}
-.card h3{margin:0;font-size:21px;line-height:1.2}
-.card p{margin:2px 0 12px;font-size:15px;color:#4b5a6b}
-.card .row{display:flex;flex-wrap:wrap;gap:8px}
+.card h3{margin:0;font-size:18px;line-height:1.2}
+.card p{margin:2px 0 10px;font-size:14px;color:#4b5a6b;flex:1}
+.card .row{display:flex;flex-wrap:wrap;gap:6px}
+.card .btn.sm{min-height:40px;font-size:14px;padding:.2em .9em}
 #frameNote{font-size:14px;color:#4b5a6b;margin-top:14px}
 ol.steps{list-style:none;padding:0;margin:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));max-width:1100px;counter-reset:s}
 ol.steps li{counter-increment:s;background:#fff;border-radius:18px;padding:14px 16px;border:2px solid var(--line);display:flex;gap:12px;align-items:flex-start}
@@ -75,7 +77,7 @@ footer{padding:24px max(5vw,16px) 40px;color:#6b7785;font-size:14px}
 @keyframes pulse{50%{opacity:.45}}
 @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.guide i,#tapHint{animation:none}}
-@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr)}.door{max-width:240px;grid-row:1}.card{grid-template-columns:96px minmax(0,1fr)}.hero .btn{width:100%}}
+@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr)}.door{max-width:240px;grid-row:1}#pageList{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.booklet{width:100%}.hero .btn{width:100%}}
 @media print{@page{size:A4;margin:0}body>*{display:none!important}#printArea{display:block!important}#printArea svg{width:210mm;height:297mm;display:block}}
 </style>
 </head>
@@ -115,6 +117,7 @@ footer{padding:24px max(5vw,16px) 40px;color:#6b7785;font-size:14px}
   </div>
   <section class="band">
     <h2 data-t="pages"></h2>
+    <a class="btn alt booklet" id="bookletBtn" href="pages/lawwen-cahier.pdf" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4v-8h16v8h-2M7 14h10v7H7z"/></svg><span data-t="booklet"></span></a>
     <div id="pageList"></div>
     <p id="frameNote" hidden data-t="frameNote"></p>
   </section>
@@ -1183,6 +1186,24 @@ var LAWWEN = (function () {
     return out;
   }
 
+
+  function star(cx, cy, r) {
+    var d = '';
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+      d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(1) + ' ' + (cy + Math.sin(a) * rr).toFixed(1);
+    }
+    return '<path d="' + d + 'Z"/>';
+  }
+  function sunAt(cx, cy, r) {
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/>' +
+      [0, 45, 90, 135, 180, 225, 270, 315].map(function (a) {
+        var q = a * Math.PI / 180, c = Math.cos(q), s = Math.sin(q);
+        return '<path d="M' + (cx + c * (r + 4)).toFixed(1) + ' ' + (cy + s * (r + 4)).toFixed(1) + 'L' + (cx + c * (r + 9)).toFixed(1) + ' ' + (cy + s * (r + 9)).toFixed(1) + '"/>';
+      }).join('');
+  }
+  function E(cx, cy, rx, ry, a, d, z, g, pv) { var p = { cx: cx, cy: cy, rx: rx, ry: ry, a: a || 0, d: d, z: z || 0 }; if (g) p.g = g; if (pv) p.pv = pv; return p; }
+
   // ---- Characters ----------------------------------------------------------
   // part: cx,cy,rx,ry (mm), a (deg, svg rotate), d = half thickness, z = depth offset,
   // g = animation group. Parts are listed back-to-front.
@@ -1280,7 +1301,183 @@ var LAWWEN = (function () {
       '<circle cx="52" cy="124" r="3"/><circle cx="66" cy="118" r="2.5"/><circle cx="158" cy="124" r="3"/><circle cx="144" cy="118" r="2.5"/>'
   };
 
-  var PAGES = [CAMEL, TURTLE];
+
+  var FENNEC = {
+    key: 'fennec', mode: 'stand', ids: { tl: 100, tr: 101, bl: 103, br: 113 },
+    title: { ar: 'فنك الصحراء', fr: 'Le fennec du Sahara' },
+    tagline: { ar: 'أذنين كبار باش يسمع الكل', fr: 'De grandes oreilles pour tout entendre' },
+    ground: [105, 232], place: [105, 175], scale: 0.75,
+    groups: { legA: { anim: 'legA' }, legB: { anim: 'legB' }, tail: { pivot: [70, 162], anim: 'tail' }, head: { pivot: [128, 158], anim: 'head' } },
+    parts: [
+      E(80, 204, 5, 26, 0, 5, -8, 'legB', [80, 180]), E(82, 230, 7, 3.5, 0, 5, -8, 'legB', [80, 180]),
+      E(130, 204, 5, 26, 0, 5, -8, 'legA', [130, 180]), E(132, 230, 7, 3.5, 0, 5, -8, 'legA', [130, 180]),
+      E(45, 175, 30, 13, -30, 11, 0, 'tail'),
+      E(103, 172, 38, 21, 0, 17, 0),
+      E(128, 96, 8, 22, -15, 3, 0, 'head'), E(150, 98, 8, 22, 15, 3, 0, 'head'),
+      E(140, 130, 20, 17, 0, 15, 0, 'head'), E(160, 138, 12, 7, 5, 7, 0, 'head'),
+      E(72, 206, 5.5, 26, 0, 5.5, 8, 'legA', [72, 182]), E(74, 231, 7.5, 3.5, 0, 5.5, 8, 'legA', [72, 182]),
+      E(122, 206, 5.5, 26, 0, 5.5, 8, 'legB', [122, 182]), E(124, 231, 7.5, 3.5, 0, 5.5, 8, 'legB', [122, 182])
+    ],
+    bg: '<path d="M170 56 A15 15 0 1 0 186 80 A12 12 0 1 1 170 56Z"/>' + star(40, 62, 5) + star(70, 78, 3.5) + star(150, 60, 3) + star(185, 110, 4) +
+      '<path d="M14 240 Q55 228 95 240 T170 238 T198 236"/><path d="M14 251 Q45 244 80 251 T150 249 T198 248"/>' +
+      '<path d="M176 236 V196 M176 210 Q168 210 168 200 V192 M176 204 Q184 204 184 196 V186"/>',
+    deco: '<path d="M130 82 L127 106 M150 84 L152 108"/><circle cx="146" cy="126" r="2.2" fill="#000"/><circle cx="171" cy="137" r="2" fill="#000"/>' +
+      '<path d="M158 145 Q163 147 167 144"/><path d="M24 181 Q30 190 26 198"/><path d="M90 164 Q100 168 110 164"/>'
+  };
+
+  var FLAMINGO = {
+    key: 'flamingo', mode: 'stand', ids: { tl: 133, tr: 134, bl: 145, br: 146 },
+    title: { ar: 'نحّام بحيرة تونس', fr: 'Le flamant rose du lac de Tunis' },
+    tagline: { ar: 'يوقف على ساق وحدة', fr: 'Il tient sur une seule patte' },
+    ground: [105, 232], place: [105, 170], scale: 0.7,
+    groups: { legA: { anim: 'legS' }, legB: { anim: 'legS2' }, wing: { pivot: [110, 130], anim: 'wing' }, head: { pivot: [124, 138], anim: 'head' }, tail: { pivot: [76, 136], anim: 'tail' } },
+    parts: [
+      E(98, 194, 2.4, 36, 0, 2.4, -5, 'legB', [98, 160]), E(102, 231, 6, 2.5, 0, 3, -5, 'legB', [98, 160]),
+      E(66, 134, 11, 6, 20, 5, 0, 'tail'),
+      E(100, 140, 32, 20, -10, 16, 0),
+      E(130, 116, 5.5, 19, 20, 5.5, 0, 'head'), E(127, 88, 5.5, 16, -15, 5.5, 0, 'head'),
+      E(137, 70, 10, 8, 0, 8, 0, 'head'), E(150, 77, 8, 4, 30, 4, 0, 'head'),
+      E(94, 137, 22, 12, -10, 4, 15, 'wing'),
+      E(110, 196, 2.8, 36, 0, 2.8, 5, 'legA', [110, 160]), E(114, 232, 6.5, 2.6, 0, 3, 5, 'legA', [110, 160])
+    ],
+    bg: sunAt(40, 66, 10) + '<path d="M14 238 Q30 233 46 238 T78 238 M120 238 Q136 233 152 238 T198 238"/><path d="M14 249 Q40 244 66 249 T118 249 T198 248"/>' +
+      '<path d="M22 236 Q24 212 20 196 M28 236 Q26 214 32 200 M34 236 Q36 220 34 208"/>' +
+      '<path d="M176 232 V150 H192 V232 M174 150 H194 L194 142 H174 Z M178 142 Q184 126 190 142 M184 126 V120"/><path d="M180 170 h8 M180 190 h8 M180 210 h8"/>',
+    deco: '<circle cx="139" cy="67" r="1.7" fill="#000"/><path d="M152 79 L157 84"/><path d="M80 138 Q94 146 110 136 M84 132 Q96 140 108 130"/><path d="M107 196 Q110 198 113 196"/>'
+  };
+
+  var CAT = {
+    key: 'cat', mode: 'stand', motion: 'still', ids: { tl: 152, tr: 154, bl: 280, br: 282 },
+    title: { ar: 'قطّوس سيدي بوسعيد', fr: 'Le chat de Sidi Bou Saïd' },
+    tagline: { ar: 'يستنّى قدّام الباب الأزرق', fr: 'Il attend devant la porte bleue' },
+    ground: [110, 232], place: [110, 175], scale: 0.75,
+    groups: { tail: { pivot: [86, 222], anim: 'tail' }, head: { pivot: [112, 168], anim: 'head' } },
+    parts: [
+      E(68, 220, 22, 5, -12, 4, -4, 'tail'),
+      E(106, 196, 28, 34, 0, 20, 0),
+      E(112, 220, 17, 12, 0, 9, 13),
+      E(112, 210, 5, 22, 0, 5, -9), E(114, 231, 7, 3.2, 0, 4, -9),
+      E(124, 211, 5.5, 22, 0, 5.5, 9), E(126, 232, 7.5, 3.4, 0, 4.5, 9),
+      E(100, 124, 6.5, 11, -22, 3, 0, 'head'), E(132, 124, 6.5, 11, 22, 3, 0, 'head'),
+      E(116, 145, 24, 20, 0, 18, 0, 'head')
+    ],
+    bg: '<path d="M18 232 V118 A27 27 0 0 1 72 118 V232"/><path d="M26 232 V120 A19 19 0 0 1 64 120 V232"/><path d="M45 101 V232"/>' +
+      '<circle cx="35" cy="150" r="1.6"/><circle cx="55" cy="150" r="1.6"/><circle cx="35" cy="180" r="1.6"/><circle cx="55" cy="180" r="1.6"/><circle cx="35" cy="210" r="1.6"/><circle cx="55" cy="210" r="1.6"/>' +
+      '<path d="M14 232 H198"/>' +
+      '<path d="M160 232 L164 206 H188 L192 232"/><circle cx="170" cy="198" r="6"/><circle cx="182" cy="196" r="6"/><circle cx="176" cy="188" r="6"/><circle cx="186" cy="185" r="5"/>' +
+      '<path d="M150 60 Q170 50 190 60 V96 H150 Z M150 78 H190 M163 60 V96 M177 60 V96"/>',
+    deco: '<ellipse cx="108" cy="142" rx="2.5" ry="3.6" fill="#000"/><ellipse cx="124" cy="142" rx="2.5" ry="3.6" fill="#000"/>' +
+      '<path d="M113 151 L119 151 L116 155 Z" fill="#000"/><path d="M116 155 Q112 160 108 157 M116 155 Q120 160 124 157"/>' +
+      '<path d="M104 152 L88 149 M104 155 L89 158 M128 152 L144 149 M128 155 L143 158"/>' +
+      '<path d="M86 176 Q92 180 90 188 M84 196 Q92 200 90 208 M126 176 Q120 180 122 188"/>'
+  };
+
+  var GOLDFINCH = {
+    key: 'goldfinch', mode: 'stand', motion: 'hop', ids: { tl: 289, tr: 293, bl: 305, br: 308 },
+    title: { ar: 'المقنين', fr: 'Le chardonneret' },
+    tagline: { ar: 'العصفور اللي يغنّي أحلى غناية', fr: 'L’oiseau qui chante le plus joliment' },
+    ground: [104, 178], place: [105, 170], scale: 0.9,
+    groups: { tail: { pivot: [78, 146], anim: 'tail' }, wing: { pivot: [112, 134], anim: 'wing' }, head: { pivot: [124, 128], anim: 'head' } },
+    parts: [
+      E(98, 170, 2, 9, 0, 2, -4), E(110, 170, 2, 9, 0, 2, 4),
+      E(62, 156, 19, 6, -25, 4, 0, 'tail'),
+      E(100, 140, 30, 22, -10, 18, 0),
+      E(132, 112, 16, 15, 0, 14, 0, 'head'), E(148, 115, 6.5, 3.6, 8, 3.5, 0, 'head'),
+      E(95, 142, 22, 11, -15, 4, 16, 'wing')
+    ],
+    bg: '<path d="M14 186 Q80 176 130 180 T198 172"/><path d="M14 192 Q80 183 130 186 T198 178"/>' +
+      '<ellipse cx="40" cy="200" rx="9" ry="4" transform="rotate(30 40 200)"/><ellipse cx="150" cy="194" rx="9" ry="4" transform="rotate(-25 150 194)"/><ellipse cx="176" cy="168" rx="9" ry="4" transform="rotate(-40 176 168)"/>' +
+      '<g transform="translate(0 16)"><path d="M158 108 V56 Q176 36 194 56 V108 Z M164 108 V52 M170 108 V45 M176 108 V42 M182 108 V45 M188 108 V52 M158 82 H194 M156 108 H196 M176 42 V36"/></g>' +
+      sunAt(36, 62, 9) + '<path d="M30 240 Q60 228 90 240 T150 240 T198 238"/>',
+    deco: '<circle cx="136" cy="108" r="2.2" fill="#000"/><path d="M141 100 Q152 110 141 124"/><path d="M80 140 L104 134 M82 146 L106 142"/><path d="M95 172 L100 176 L104 172 M107 172 L112 176 L116 172"/>'
+  };
+
+  var HEDGEHOG = {
+    key: 'hedgehog', mode: 'stand', ids: { tl: 328, tr: 330, bl: 352, br: 353 },
+    title: { ar: 'القنفود', fr: 'Le hérisson' },
+    tagline: { ar: 'صغير وعندو برشا شوك', fr: 'Petit, mais plein de piquants' },
+    ground: [105, 224], place: [105, 172], scale: 0.85,
+    groups: { legA: { anim: 'legA' }, legB: { anim: 'legB' }, head: { pivot: [130, 192], anim: 'head' } },
+    parts: [
+      E(82, 214, 4.5, 9, 0, 4, -10, 'legB', [82, 205]), E(122, 214, 4.5, 9, 0, 4, -10, 'legA', [122, 205]),
+      E(100, 186, 42, 28, 0, 27, 0),
+      E(134, 176, 4.5, 5.5, 0, 3, 0, 'head'), E(144, 196, 17, 11, 15, 10, 0, 'head'),
+      E(88, 216, 5, 9, 0, 4.5, 10, 'legA', [88, 207]), E(128, 216, 5, 9, 0, 4.5, 10, 'legB', [128, 207])
+    ],
+    bg: sunAt(40, 66, 10) + '<path d="M14 226 H198"/><path d="M24 226 l4 -10 l4 10 M150 226 l4 -12 l4 12 l4 -9 l4 9 M60 226 l3 -8 l3 8"/>' +
+      '<circle cx="170" cy="90" r="9"/><path d="M170 81 Q172 74 176 72"/><circle cx="150" cy="70" r="7"/><path d="M150 63 Q151 58 155 56"/>' +
+      '<path d="M30 160 V196 M24 166 Q30 156 36 166 M24 176 Q30 166 36 176"/><circle cx="30" cy="150" r="6"/><circle cx="30" cy="150" r="2"/>' +
+      '<path d="M14 240 Q60 232 105 240 T198 238"/>',
+    deco: '<path d="M64 186 L70 172 L74 184 L80 166 L86 182 L92 162 L98 180 L104 160 L110 180 L116 164 L120 182 L126 170 L130 186"/>' +
+      '<path d="M72 198 L78 190 L84 198 L90 188 L96 198 L102 188 L108 198 L114 190 L120 198"/>' +
+      '<circle cx="146" cy="191" r="2.2" fill="#000"/><circle cx="159" cy="202" r="2.6" fill="#000"/><path d="M146 204 Q151 207 155 205"/>'
+  };
+
+  var FISH = {
+    key: 'fish', mode: 'stand', motion: 'swim', hover: 34, ids: { tl: 354, tr: 356, bl: 366, br: 368 },
+    title: { ar: 'حوتة قرقنة', fr: 'Le poisson de Kerkennah' },
+    tagline: { ar: 'يعوم ويلعب في البحر', fr: 'Il nage et joue dans la mer' },
+    ground: [105, 182], place: [105, 160], scale: 0.75,
+    groups: { tail: { pivot: [58, 145], anim: 'fin' }, fin: { pivot: [112, 150], anim: 'wing' } },
+    parts: [
+      E(102, 112, 22, 9, -8, 3, 0), E(98, 178, 13, 6, 10, 3, 0),
+      E(42, 145, 18, 22, 0, 4, 0, 'tail'),
+      E(106, 145, 52, 30, 0, 18, 0),
+      E(116, 154, 12, 6, 25, 2.5, 18, 'fin')
+    ],
+    bg: '<circle cx="168" cy="86" r="4"/><circle cx="176" cy="72" r="2.6"/><circle cx="172" cy="60" r="1.6"/><circle cx="34" cy="96" r="3"/><circle cx="40" cy="84" r="2"/>' +
+      '<path d="M22 254 Q18 230 26 212 M30 254 Q34 236 28 222 M184 254 Q190 232 182 214"/>' +
+      '<path d="M60 254 L60 214 M75 254 L75 214 M90 254 L90 214 M105 254 L105 214 M120 254 L120 214 M135 254 L135 214 M150 254 L150 214 M60 224 H150 M60 240 H150"/>' +
+      '<path d="M16 56 Q26 50 36 56 T56 56 M150 52 Q160 46 170 52 T190 52"/>',
+    deco: '<circle cx="138" cy="136" r="6"/><circle cx="139" cy="136" r="2.6" fill="#000"/><path d="M152 152 Q156 155 158 151"/><path d="M128 120 Q120 145 128 170"/>' +
+      '<path d="M98 128 Q104 134 98 140 M110 128 Q116 134 110 140 M86 140 Q92 146 86 152 M98 150 Q104 156 98 162 M110 150 Q116 156 110 162 M74 132 Q80 138 74 144"/>' +
+      '<path d="M30 132 L50 145 L30 158"/>'
+  };
+
+  var BOAT = {
+    key: 'boat', mode: 'stand', motion: 'rock', ids: { tl: 378, tr: 393, bl: 414, br: 452 },
+    title: { ar: 'فلوكة المهدية', fr: 'La barque de Mahdia' },
+    tagline: { ar: 'تخرج للصيد مع الفجر', fr: 'Elle part pêcher à l’aube' },
+    ground: [105, 214], place: [105, 165], scale: 0.75,
+    groups: { flag: { pivot: [97, 84], anim: 'flag' } },
+    parts: [
+      E(97, 140, 2.2, 54, 0, 2.2, -2),
+      E(122, 136, 22, 40, 12, 2, 4),
+      E(106, 89, 9, 4.5, 0, 1.2, 0, 'flag'),
+      E(126, 184, 14, 10, 0, 10, 0),
+      E(105, 202, 58, 16, 0, 18, 0)
+    ],
+    bg: sunAt(44, 66, 10) + '<path d="M150 70 q5 -5 10 0 q5 -5 10 0 M164 90 q4 -4 8 0 q4 -4 8 0"/>' +
+      '<path d="M14 222 Q30 215 46 222 T78 222 T110 222 T142 222 T174 222 T198 220"/><path d="M14 236 Q34 229 54 236 T94 236 T134 236 T174 236 T198 234"/><path d="M14 249 Q40 243 66 249 T118 249 T198 247"/>' +
+      '<path d="M22 214 V150 H38 V214 M20 150 H40 V142 H20 Z M24 142 V128 H36 V142 M30 128 V120"/><path d="M26 170 H34 M26 190 H34"/>',
+    deco: '<path d="M122 100 L134 170 M110 120 L140 115 M108 140 L138 140 M108 158 L136 162"/>' +
+      '<circle cx="120" cy="184" r="3"/><circle cx="132" cy="184" r="3"/>' +
+      '<path d="M60 202 Q72 194 84 202 Q72 210 60 202 Z M60 202 L54 197 L54 207 Z"/><path d="M100 196 V210 M104 196 V210 M108 196 V210 M112 196 V210 M98 196 Q106 188 114 196"/>' +
+      '<path d="M52 196 H158"/>'
+  };
+
+  var OLIVE = {
+    key: 'olive', mode: 'stand', motion: 'still', ids: { tl: 464, tr: 474, bl: 530, br: 536 },
+    title: { ar: 'زيتونة صفاقس', fr: 'L’olivier de Sfax' },
+    tagline: { ar: 'تعطينا الزيتون والزيت', fr: 'Il nous donne olives et huile' },
+    ground: [105, 234], place: [105, 172], scale: 0.62,
+    groups: { canopy: { pivot: [105, 175], anim: 'sway' } },
+    parts: [
+      E(105, 190, 10, 44, 0, 9, 0),
+      E(105, 140, 42, 22, 0, 16, 0, 'canopy'), E(78, 118, 32, 24, 0, 14, 0, 'canopy'),
+      E(132, 116, 32, 24, 0, 15, 0, 'canopy'), E(105, 94, 32, 23, 0, 15, 0, 'canopy'),
+      E(70, 132, 3.2, 4.6, 0, 3, 15, 'canopy'), E(92, 106, 3.2, 4.6, 0, 3, 16, 'canopy'), E(120, 92, 3.2, 4.6, 0, 3, 16, 'canopy'),
+      E(140, 128, 3.2, 4.6, 0, 3, 16, 'canopy'), E(110, 146, 3.2, 4.6, 0, 3, 17, 'canopy'), E(152, 108, 3.2, 4.6, 0, 3, 15, 'canopy'),
+      E(84, 146, 3.2, 4.6, 0, 3, 16, 'canopy')
+    ],
+    bg: sunAt(176, 60, 10) + '<path d="M14 236 H198"/><path d="M14 248 Q50 241 90 248 T160 247 T198 246"/>' +
+      '<path d="M156 236 Q148 214 160 198 H176 Q188 214 180 236 Z M162 198 V188 H174 V198 M158 188 H178"/>' +
+      '<path d="M26 236 L30 214 H62 L66 236 Z M30 214 Q46 196 62 214"/><circle cx="38" cy="210" r="3"/><circle cx="46" cy="208" r="3"/><circle cx="54" cy="210" r="3"/>',
+    deco: '<path d="M60 116 L70 110 M88 128 L98 122 M118 108 L128 102 M140 120 L150 116 M96 86 L106 82 M120 136 L130 132 M74 140 L82 136 M150 130 L158 126 M100 146 L94 140"/>' +
+      '<path d="M102 180 Q106 196 102 212 M108 190 Q111 204 108 222 M98 230 L105 222 L112 230"/>'
+  };
+
+  var PAGES = [CAMEL, TURTLE, FENNEC, FLAMINGO, CAT, GOLDFINCH, HEDGEHOG, FISH, BOAT, OLIVE];
 
   function markerList(page) {
     return ['tl', 'tr', 'bl', 'br'].map(function (k) {
@@ -1300,10 +1497,11 @@ var LAWWEN = (function () {
       (opts.size ? ' width="' + PAGE_W + 'mm" height="' + PAGE_H + 'mm"' : '') + '>';
     s += '<rect width="' + PAGE_W + '" height="' + PAGE_H + '" fill="#fff"/>';
     markerList(page).forEach(function (m) { s += markerSVG(m.id, m.x, m.y, m.s); });
-    // header
+    // header: Arabic title, French title, instruction
     s += '<g font-family="' + f + '" text-anchor="middle" fill="#000">' +
-      '<text x="105" y="20" font-size="9" font-weight="800">' + page.title.ar + ' · ' + page.title.fr + '</text>' +
-      '<text x="105" y="30" font-size="4.6" font-weight="500">لوّن ثمّ صوّر بالتطبيق  ·  Colorie, puis scanne avec l’appli</text>' +
+      '<text x="105" y="17" font-size="8.5" font-weight="800">' + page.title.ar + '</text>' +
+      '<text x="105" y="26" font-size="6" font-weight="800">' + page.title.fr + '</text>' +
+      '<text x="105" y="33" font-size="3.6" font-weight="500">لوّن ثمّ صوّر بالتطبيق  ·  Colorie, puis scanne avec l’appli</text>' +
       '</g>';
     // frame
     s += '<rect x="' + REGION.x + '" y="' + REGION.y + '" width="' + REGION.w + '" height="' + REGION.h +
@@ -1338,7 +1536,7 @@ const T = {
     heroSub: 'اطبع صفحة، لوّنها كيما تحب، ووجّه الكاميرا عليها: الشخصية تخرج من الورقة بألوانك أنت.',
     scan: 'ابدأ بالكاميرا', photo: 'التقط صورة للصفحة', pages: 'صفحات التلوين', how: 'كيف تلعب',
     s1: 'اطبع صفحة من هنا (A4).', s2: 'لوّنها بالأقلام. لا تلوّن المربّعات السوداء.', s3: 'اضغط «ابدأ بالكاميرا» ووجّهها نحو الصفحة كاملة.', s4: 'المس الشخصية لتقفز!',
-    print: 'اطبع', png: 'صورة PNG', pdf: 'ملف PDF',
+    print: 'اطبع', png: 'صورة PNG', pdf: 'ملف PDF', booklet: 'كرّاس التلوين كامل (PDF، 10 صفحات)',
     find: 'وجّه الكاميرا نحو الصفحة كاملة', corners: 'خلّي المربّعات السوداء الأربعة ظاهرة',
     freeze: 'ثبّت الألوان', live: 'ألوان مباشرة', snap: 'صورة', tap: 'المس الشخصية!', back: 'رجوع',
     noCam: 'الكاميرا المباشرة غير متاحة هنا. التقط صورة للصفحة بدلاً من ذلك.',
@@ -1352,7 +1550,7 @@ const T = {
     heroSub: 'Imprime une page, colorie-la comme tu veux, puis vise-la avec la caméra : le personnage sort du papier avec tes couleurs.',
     scan: 'Lancer la caméra', photo: 'Prendre une photo de la page', pages: 'Pages à colorier', how: 'Comment jouer',
     s1: 'Imprime une page (A4).', s2: 'Colorie-la. Ne colorie pas les carrés noirs.', s3: 'Appuie sur « Lancer la caméra » et montre toute la page.', s4: 'Touche le personnage pour le faire sauter !',
-    print: 'Imprimer', png: 'Image PNG', pdf: 'Fichier PDF',
+    print: 'Imprimer', png: 'Image PNG', pdf: 'Fichier PDF', booklet: 'Tout le cahier de coloriage (PDF, 10 pages)',
     find: 'Montre toute la page à la caméra', corners: 'Garde les 4 carrés noirs visibles',
     freeze: 'Figer les couleurs', live: 'Couleurs en direct', snap: 'Photo', tap: 'Touche le personnage !', back: 'Retour',
     noCam: 'La caméra en direct n’est pas disponible ici. Prends plutôt une photo de la page.',
@@ -1386,16 +1584,14 @@ function renderPages() {
   $('#pageList').innerHTML = LAWWEN.PAGES.map((p, i) => `
     <article class="card">
       <div class="thumb">${LAWWEN.pageSVG(p)}</div>
-      <div class="cardBody">
-        <h3>${p.title[lang]}</h3>
-        <p>${p.tagline[lang]}</p>
-        <div class="row">
-          ${inFrame ? '' : `<button class="btn sm" data-print="${i}">${T[lang].print}</button>
-          <button class="btn sm ghost" data-png="${i}">${T[lang].png}</button>
-          <a class="btn sm ghost" href="pages/lawwen-${p.key}.pdf" target="_blank" rel="noopener">${T[lang].pdf}</a>`}
-        </div>
-      </div>
+      <h3>${p.title[lang]}</h3>
+      <p>${p.tagline[lang]}</p>
+      ${inFrame ? '' : `<div class="row">
+        <button class="btn sm" data-print="${i}">${T[lang].print}</button>
+        <a class="btn sm ghost" href="pages/lawwen-${p.key}.pdf" target="_blank" rel="noopener">PDF</a>
+      </div>`}
     </article>`).join('');
+  $('#bookletBtn').hidden = inFrame;
   $('#frameNote').hidden = !inFrame;
 }
 document.addEventListener('click', e => {
@@ -1597,7 +1793,9 @@ function buildCharacter(page) {
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
   shadow.matrixAutoUpdate = false;
-  const shW = page.mode === 'stand' ? 150 * s : 120 * s, shH = page.mode === 'stand' ? 50 * s : 140 * s;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  page.parts.forEach(p => { const r = Math.max(p.rx, p.ry); x0 = Math.min(x0, p.cx - r); x1 = Math.max(x1, p.cx + r); y0 = Math.min(y0, p.cy - r); y1 = Math.max(y1, p.cy + r); });
+  const shW = (x1 - x0) * s * 1.1, shH = page.mode === 'stand' ? 45 * s : (y1 - y0) * s;
   const shadowPlace = new THREE.Matrix4().set(shW, 0, 0, P[0], 0, shH, 0, P[1] + (page.mode === 'stand' ? 0 : 6), 0, 0, 1, -0.3, 0, 0, 0, 1);
   scene.add(shadow); scene.add(root);
   root.visible = shadow.visible = false;
@@ -1608,22 +1806,19 @@ function buildCharacter(page) {
 }
 const chars = LAWWEN.PAGES.map(buildCharacter);
 
+const ANIMS = {
+  legA: { z: [0.22, 4, 0] }, legB: { z: [-0.22, 4, 0] }, legS: { z: [0.08, 2, 0] }, legS2: { z: [-0.08, 2, 0] },
+  tail: { z: [0.35, 6, 0] }, head: { z: [0.08, 2, 0] },
+  flL: { z: [0.35, 3, 0], y: [0.5, 3, 0.6] }, flR: { z: [-0.35, 3, 0], y: [0.5, 3, 0.6] },
+  blL: { z: [0.25, 3, 1] }, blR: { z: [-0.25, 3, 1] }, thead: { z: [0.15, 1.4, 0] }, ttail: { z: [0.25, 5, 0] },
+  wing: { z: [0.3, 7, 0] }, sway: { z: [0.06, 1.3, 0] }, flag: { z: [0.3, 6, 0] }, fin: { z: [0.3, 5, 0] }
+};
 function animate(ch, t, dt) {
-  const fl = ch.page.mode === 'flat';
+  const page = ch.page, fl = page.mode === 'flat';
   ch.anims.forEach(({ grp, anim }) => {
-    const r = grp.rotation;
-    switch (anim) {
-      case 'legA': r.z = Math.sin(t * 4) * 0.22; break;
-      case 'legB': r.z = -Math.sin(t * 4) * 0.22; break;
-      case 'tail': r.z = Math.sin(t * 6) * 0.35; break;
-      case 'head': r.z = Math.sin(t * 2) * 0.08; break;
-      case 'flL': r.z = Math.sin(t * 3) * 0.35; r.y = Math.sin(t * 3 + 0.6) * 0.5; break;
-      case 'flR': r.z = -Math.sin(t * 3) * 0.35; r.y = Math.sin(t * 3 + 0.6) * 0.5; break;
-      case 'blL': r.z = Math.sin(t * 3 + 1) * 0.25; break;
-      case 'blR': r.z = -Math.sin(t * 3 + 1) * 0.25; break;
-      case 'thead': r.z = Math.sin(t * 1.4) * 0.15; break;
-      case 'ttail': r.z = Math.sin(t * 5) * 0.25; break;
-    }
+    const A = ANIMS[anim]; if (!A) return;
+    if (A.z) grp.rotation.z = Math.sin(t * A.z[1] + A.z[2]) * A.z[0];
+    if (A.y) grp.rotation.y = Math.sin(t * A.y[1] + A.y[2]) * A.y[0];
   });
   let j = 0, spin = 0;
   if (ch.jump >= 0) {
@@ -1631,13 +1826,19 @@ function animate(ch, t, dt) {
     j = Math.sin(Math.PI * p) * 45; spin = p * Math.PI * 2;
     if (ch.jump >= 1) ch.jump = -1;
   }
+  const motion = page.motion || (fl ? 'hover' : 'walk'), hv = page.hover || 0;
   if (fl) {
     ch.inner.position.set(0, 0, 28 + Math.sin(t * 1.5) * 4 + j);
     ch.inner.rotation.set(Math.sin(t * 1.1) * 0.05, 0, Math.sin(t * 0.7) * 0.12 + spin);
-  } else {
-    ch.inner.position.set(0, Math.abs(Math.sin(t * 4)) * 1.5 + j, 0);
-    ch.inner.rotation.set(0, spin, 0);
+    return;
   }
+  let y = hv, rz = 0;
+  if (motion === 'walk') y += Math.abs(Math.sin(t * 4)) * 1.5;
+  else if (motion === 'hop') y += Math.max(0, Math.sin(t * 5)) * 6;
+  else if (motion === 'swim') { y += Math.sin(t * 1.5) * 5; rz = Math.sin(t * 1.1) * 0.06; }
+  else if (motion === 'rock') { y += Math.sin(t * 1.3) * 2; rz = Math.sin(t * 1.3) * 0.07; }
+  ch.inner.position.set(0, y + j, 0);
+  ch.inner.rotation.set(0, spin, rz);
 }
 
 // ============================================================ AR session
