@@ -13,7 +13,14 @@ const T = {
     notFound: 'ما لقيناش الصفحة. صوّر الصفحة كاملة مع الزوايا الأربع.',
     retake: 'صورة أخرى', loading: 'جاري تشغيل الكاميرا…', saved: 'تم حفظ الصورة',
     frameNote: 'هذه نسخة تجريبية: الطباعة والتحميل والكاميرا المباشرة تعمل من رابط التطبيق الرئيسي.',
-    tips: 'نصائح: ضوء جيّد، الورقة مسطّحة، والهاتف فوقها بحوالي 30 سم.'
+    tips: 'نصائح: ضوء جيّد، الورقة مسطّحة، والهاتف فوقها بحوالي 30 سم.',
+    inApp: 'أنت تفتح الرابط داخل تطبيق (واتساب، فيسبوك، إنستغرام…) والكاميرا لا تعمل هنا. افتح الرابط في Safari أو Chrome: اضغط ⋯ ثم «فتح في المتصفح».',
+    deniedIOS: 'الكاميرا مرفوضة. في Safari اضغط «aA» بجانب العنوان ← إعدادات الموقع ← الكاميرا ← سماح، ثم أعد تحميل الصفحة. أو: الإعدادات ← Safari ← الكاميرا ← سماح.',
+    denied: 'الكاميرا مرفوضة. اسمح بالكاميرا لهذا الموقع من إعدادات المتصفح (رمز القفل بجانب العنوان) ثم أعد تحميل الصفحة.',
+    busy: 'الكاميرا مستعملة من تطبيق آخر. أغلق التطبيقات الأخرى (الكاميرا، المكالمات…) وأعد المحاولة.',
+    insecure: 'الكاميرا تحتاج رابطًا آمنًا يبدأ بـ https://. افتح الرابط الأصلي في Safari أو Chrome.',
+    oldIOS: 'هذا الإصدار من iOS لا يدعم الكاميرا في المتصفح. حدّث iPhone أو التقط صورة للصفحة.',
+    tapStart: 'اضغط هنا لتشغيل الكاميرا'
   },
   fr: {
     hero: 'Colorie, scanne, et regarde ton dessin prendre vie !',
@@ -27,12 +34,25 @@ const T = {
     notFound: 'Page introuvable. Photographie toute la page avec ses 4 coins.',
     retake: 'Une autre photo', loading: 'Démarrage de la caméra…', saved: 'Photo enregistrée',
     frameNote: 'Version d’essai : l’impression, le téléchargement et la caméra en direct marchent depuis le lien principal de l’appli.',
-    tips: 'Astuces : bonne lumière, feuille bien à plat, téléphone à environ 30 cm.'
+    tips: 'Astuces : bonne lumière, feuille bien à plat, téléphone à environ 30 cm.',
+    inApp: 'Tu as ouvert le lien dans une appli (WhatsApp, Facebook, Instagram…) où la caméra ne marche pas. Ouvre-le dans Safari ou Chrome : touche ⋯ puis « Ouvrir dans le navigateur ».',
+    deniedIOS: 'Caméra refusée. Dans Safari, touche « aA » à côté de l’adresse → Réglages du site web → Caméra → Autoriser, puis recharge la page. Ou : Réglages → Safari → Caméra → Autoriser.',
+    denied: 'Caméra refusée. Autorise la caméra pour ce site dans les réglages du navigateur (cadenas à côté de l’adresse), puis recharge la page.',
+    busy: 'La caméra est utilisée par une autre appli. Ferme les autres applis (Appareil photo, appels…) et réessaie.',
+    insecure: 'La caméra a besoin d’un lien sécurisé en https://. Ouvre le lien d’origine dans Safari ou Chrome.',
+    oldIOS: 'Cette version d’iOS ne permet pas la caméra dans le navigateur. Mets l’iPhone à jour ou prends une photo de la page.',
+    tapStart: 'Touche ici pour lancer la caméra'
   }
 };
-let lang = 'ar';
+let lang = 'ar', camNoteKey = null;
 try { lang = localStorage.getItem('lawwen-lang') || 'ar'; } catch (e) {}
 const $ = s => document.querySelector(s);
+// ---- environment checks (iPhone Safari and in-app browsers are the usual camera blockers)
+const UA = navigator.userAgent || '';
+const isIOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Facebook, Messenger, Instagram, WhatsApp, TikTok, Snapchat, LinkedIn, Line, WeChat, Telegram and Android WebViews
+const inAppBrowser = /FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|WhatsApp|musical_ly|BytedanceWebview|TikTok|Snapchat|LinkedInApp|\bLine\/|MicroMessenger|Telegram|; wv\)/i.test(UA);
+const iosMajor = (() => { const m = UA.match(/OS (\d+)_\d+(?:_\d+)? like Mac OS X/); return m ? +m[1] : 0; })();
 const inFrame = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
 
 function applyLang() {
@@ -62,6 +82,7 @@ function renderPages() {
       </div>`}
     </article>`).join('');
   $('#bookletBtn').hidden = inFrame;
+  if (camNoteKey) $('#camNote').textContent = T[lang][camNoteKey];
   $('#frameNote').hidden = !inFrame;
 }
 document.addEventListener('click', e => {
@@ -333,7 +354,7 @@ LAWWEN.PAGES.forEach((p, pi) => LAWWEN.markerList(p).forEach(m => {
 const PAGE_CORNERS = [[0, 0], [LAWWEN.PAGE_W, 0], [LAWWEN.PAGE_W, LAWWEN.PAGE_H], [0, LAWWEN.PAGE_H]];
 
 const S = { mode: null, srcW: 0, srcH: 0, tex: null, procW: 640, active: -1, smooth: null, H: null,
-  lastSeen: 0, frozen: false, running: false, stream: null, detMs: 30, nMarkers: 0, shown: false };
+  lastSeen: 0, frozen: false, running: false, starting: false, gen: 0, stream: null, detMs: 30, nMarkers: 0, shown: false };
 
 function setupSource(el, w, h, isVideo) {
   S.srcW = w; S.srcH = h;
@@ -450,24 +471,78 @@ function show(id) {
   document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== id; });
   document.body.classList.toggle('ar', id === 'arScreen');
 }
+function camErrorKey(e) {
+  const n = e && (e.name || e.message) || '';
+  if (n === 'insecure') return 'insecure';
+  if (n === 'no-gum') return inAppBrowser ? 'inApp' : (isIOS && iosMajor && iosMajor < 14) ? 'oldIOS' : 'noCam';
+  if (n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError')
+    return inAppBrowser ? 'inApp' : isIOS ? 'deniedIOS' : 'denied';
+  if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError') return 'busy';
+  return inAppBrowser ? 'inApp' : 'noCam';
+}
+function setCamNote(key) {
+  camNoteKey = key;
+  $('#camNote').textContent = T[lang][key];
+  $('#camNote').hidden = false;
+}
+async function getCamera() {
+  const tries = [
+    { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+    { audio: false, video: { facingMode: 'environment' } },
+    { audio: false, video: true }
+  ];
+  let err;
+  for (const c of tries) {
+    try { return await navigator.mediaDevices.getUserMedia(c); }
+    catch (e) {
+      err = e;
+      // a refusal or a busy camera will not change with looser constraints
+      if (e && /NotAllowed|PermissionDenied|Security|NotReadable|TrackStart/.test(e.name)) throw e;
+    }
+  }
+  throw err;
+}
+function playVideo() {
+  // iOS Safari only plays camera video inline when muted + playsinline are set as properties too
+  video.muted = true; video.defaultMuted = true; video.playsInline = true;
+  video.setAttribute('playsinline', ''); video.setAttribute('webkit-playsinline', ''); video.setAttribute('muted', '');
+  return video.play();
+}
 async function startLive() {
+  if (S.starting) return;
+  if (!window.isSecureContext && location.protocol !== 'file:') { setCamNote('insecure'); toast(T[lang].insecure); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { const k = camErrorKey({ name: 'no-gum' }); setCamNote(k); toast(T[lang][k]); return; }
+  S.starting = true;
+  const gen = ++S.gen;
+  const cancelled = () => gen !== S.gen;
   show('arScreen'); resetAR('live');
   $('#hintText').textContent = T[lang].loading;
   try {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no-gum');
-    S.stream = await navigator.mediaDevices.getUserMedia({
-      audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
-    });
+    // getUserMedia is the first await so it stays inside the tap gesture (iOS needs that)
+    const stream = await getCamera();
+    if (cancelled()) { stream.getTracks().forEach(t => t.stop()); return; }
+    S.stream = stream;
     video.srcObject = S.stream; video.hidden = false; still.hidden = true;
-    await video.play();
+    try { await playVideo(); }
+    catch (pe) {
+      // Low Power Mode or a lost gesture can block play(); the stream is fine, so ask for one more tap
+      console.warn(pe);
+      $('#hintText').textContent = T[lang].tapStart;
+      await new Promise(res => $('#arScreen').addEventListener('click', res, { once: true }));
+      if (cancelled()) return;
+      await playVideo();
+    }
     $('#hintText').textContent = T[lang].find;
     document.body.classList.remove('photoMode');
+    $('#camNote').hidden = true; camNoteKey = null;
     S.running = true; lastT = performance.now(); loop();
   } catch (e) {
     console.warn(e);
-    stopAR(); show('home'); toast(T[lang].noCam);
-    $('#camNote').hidden = false;
-  }
+    if (cancelled()) return;
+    stopAR(); show('home');
+    const k = camErrorKey(e);
+    setCamNote(k); toast(T[lang][k]);
+  } finally { S.starting = false; }
 }
 function resetAR(mode) {
   S.mode = mode; S.active = -1; S.H = null; S.smooth = null; S.frozen = false; S.shown = false; S.lastSeen = 0;
@@ -476,7 +551,7 @@ function resetAR(mode) {
   updateHud();
 }
 function stopAR() {
-  S.running = false;
+  S.running = false; S.gen++;
   if (S.stream) { S.stream.getTracks().forEach(t => t.stop()); S.stream = null; }
   video.srcObject = null;
 }
@@ -535,6 +610,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.m
 window.__lawwen = { runPhotoFromCanvas: (cnv) => { still.width = cnv.width; still.height = cnv.height; still.getContext('2d').drawImage(cnv, 0, 0); runPhoto(); }, S };
 
 if (inFrame) $('#snapBtn').hidden = true;
+if (inAppBrowser) camNoteKey = 'inApp';
 applyLang();
+if (inAppBrowser) $('#camNote').hidden = false;
 show('home');
 }
