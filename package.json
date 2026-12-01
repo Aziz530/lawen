@@ -6,7 +6,6 @@
     "build": "python3 source/tools/build.py",
     "deploy": "python3 source/tools/build.py --deploy",
     "markers": "node source/tools/marker_pool.js",
-    "seed": "node source/tools/make_seed.js",
     "synth": "python3 source/tools/synth.py",
     "test:engine": "python3 source/tools/build.py && node source/tools/marker_pool.js && python3 source/tools/synth.py && node source/tools/engine_test.js",
     "render": "node source/tools/render.js pages"

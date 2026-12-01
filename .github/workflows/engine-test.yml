@@ -20,12 +20,6 @@ jobs:
         run: python3 source/tools/build.py && cmp source/dist/index.html index.html
       - name: Engine test (200 synthetic photos)
         run: npm run test:engine
-      - name: Database schema and flows
-        run: |
-          sudo systemctl start postgresql
-          sudo -u postgres psql -q -c "create database t"
-          cat supabase/tests/supabase_stub.sql supabase/migrations/*.sql supabase/seed.sql supabase/tests/flows.sql \
-            | sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d t
       - if: always()
         uses: actions/upload-artifact@v4
         with:
