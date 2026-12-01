@@ -1946,6 +1946,33 @@ function unwarp(ch) {
   renderer.setRenderTarget(ch.rt); renderer.render(unwarpScene, orthoCam); renderer.setRenderTarget(null);
 }
 
+// ============================================================ debug overlay (?debug=1)
+// For phone tests: shows frame rate, detection time, markers seen and the page found.
+const DEBUG = /[?&]debug=1/.test(location.search);
+const dbg = { el: null, frames: 0, fps: 0, t0: performance.now(), found: 0, tries: 0 };
+if (DEBUG) {
+  dbg.el = document.createElement('pre');
+  dbg.el.id = 'debugHud';
+  dbg.el.style.cssText = 'position:fixed;left:8px;top:8px;z-index:99;margin:0;padding:6px 8px;border-radius:8px;' +
+    'background:rgba(0,0,0,.62);color:#9f9;font:12px/1.35 ui-monospace,monospace;pointer-events:none;white-space:pre';
+  document.body.appendChild(dbg.el);
+}
+function debugTick(res, now) {
+  if (!DEBUG) return;
+  dbg.frames++; dbg.tries++; if (res) dbg.found++;
+  if (now - dbg.t0 < 500) return;
+  dbg.fps = dbg.frames * 1000 / (now - dbg.t0); dbg.frames = 0; dbg.t0 = now;
+  const page = S.active >= 0 ? LAWWEN.PAGES[S.active].key : '-';
+  dbg.el.textContent = [
+    `fps      ${dbg.fps.toFixed(0)}`,
+    `detect   ${S.detMs.toFixed(0)} ms @ ${S.procW}px`,
+    `camera   ${S.srcW}x${S.srcH}  f~${(S.f || 0).toFixed(0)}`,
+    `markers  ${res ? res.n : 0}/4`,
+    `page     ${page}`,
+    `tracked  ${(100 * dbg.found / Math.max(1, dbg.tries)).toFixed(0)}% of frames`,
+  ].join('\n');
+}
+
 let lastT = performance.now();
 function loop() {
   if (!S.running) return;
@@ -1956,6 +1983,7 @@ function loop() {
     if (S.detMs > 70 && S.procW > 400) S.procW = 400;
     const res = detectFrame(video, S.srcW, S.srcH, S.procW);
     trackUpdate(res, true);
+    debugTick(res, now);
     if (res && !S.frozen && res.n >= 2) { S.tex.needsUpdate = true; unwarp(chars[S.active]); }
   }
   const visible = S.H && S.active >= 0 && (S.mode === 'photo' || now - S.lastSeen < 450);
@@ -2062,7 +2090,12 @@ $('#snapBtn').addEventListener('click', () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.mode === 'live') { stopAR(); show('home'); } });
 
 // test hook: ?demo=<url> is not used; expose for automated checks
-window.__lawwen = { runPhotoFromCanvas: (cnv) => { still.width = cnv.width; still.height = cnv.height; still.getContext('2d').drawImage(cnv, 0, 0); runPhoto(); }, S };
+window.__lawwen = {
+  runPhotoFromCanvas: (cnv) => { still.width = cnv.width; still.height = cnv.height; still.getContext('2d').drawImage(cnv, 0, 0); runPhoto(); },
+  // live-path detection on one frame at a given processing width (400 or 640 like the live loop)
+  detect: (cnv, procW) => { const r = detectFrame(cnv, cnv.width, cnv.height, procW); return r && { pi: r.pi, key: LAWWEN.PAGES[r.pi].key, n: r.n, H: r.H }; },
+  S,
+};
 
 if (inFrame) $('#snapBtn').hidden = true;
 applyLang();
