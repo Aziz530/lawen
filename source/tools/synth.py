@@ -119,7 +119,7 @@ def main():
             photograph(page_im, Hmm, extras, meta, rnd).save(OUT / f, quality=88)
             cases.append({'file': f, 'page': p['key'], 'pageIndex': pi, 'scenario': name, 'core': core,
                           'elev': elev, 'dist': dist, 'yaw': yaw, 'size': list(extras.get('size', (W, H))), 'H': Hmm.flatten().tolist()})
-    (OUT / 'manifest.json').write_text(json.dumps({'width': W, 'height': H, 'cases': cases}, indent=1))
+    (OUT / 'manifest.json').write_text(json.dumps({'width': W, 'height': H, 'cases': cases}, indent=1), encoding='utf-8')
     print(f'{len(cases)} photos in {OUT}')
 
 if __name__ == '__main__':
