@@ -8,7 +8,15 @@ A web app that runs in the phone's browser, with nothing to install and no ARCor
 - `pages/lawwen-turtle.pdf|png`: the "Kuriat sea turtle" page (سلحفاة قوريا), A4, 300 dpi.
 - 8 more pages: fennec, flamingo, cat of Sidi Bou Saïd, goldfinch, hedgehog, Kerkennah fish, Mahdia boat, Sfax olive tree.
 - `pages/lawwen-cahier.pdf`: the whole booklet (cover + 10 pages) in one PDF.
-- `source/`: the source files and build/test scripts (`tools/build.py` rebuilds `index.html`).
+- `source/`: the app source (`src/`), the vendored libraries (`lib/`), the fonts (`fonts/`) and the tools (`tools/`).
+- `docs/`: the engine test report and the phone test guide (`docs/PHONE-TEST.md`).
+
+## Development
+- `npm run build` rebuilds `source/dist/index.html`; `npm run deploy` also copies it to `index.html` (served by GitHub Pages).
+- `npm run test:engine` checks the marker ids, makes 200 synthetic camera photos of the 10 colored pages
+  (angles, distance, rotation, light, blur, covered corners) and runs the real app on them in headless
+  Chromium. The report lands in `source/test/report.md`. CI runs it on every pull request.
+- Add `?debug=1` to the app URL to see frame rate, detection time, markers and page on the phone.
 
 All the art is original. Nothing comes from Quiver.
 
